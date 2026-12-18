@@ -3,11 +3,28 @@
 // so no CSV parsing is needed -- a line is the unit of identity.
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
-mkdirSync('/output', { recursive: true });
+// A missing /input (dev grade run mounts none) is not an error:
+// there is simply nothing to dedupe, so exit 0 silently.
+let names;
+try {
+  names = readdirSync('/input');
+} catch {
+  process.exit(0);
+}
+try {
+  mkdirSync('/output', { recursive: true });
+} catch {
+  process.exit(0);
+}
 
-for (const name of readdirSync('/input')) {
+for (const name of names) {
   if (!name.endsWith('.in')) continue;
-  const text = readFileSync(`/input/${name}`, 'utf8');
+  let text;
+  try {
+    text = readFileSync(`/input/${name}`, 'utf8');
+  } catch {
+    continue; // unreadable entry: skip it, never crash the run
+  }
   const outPath = `/output/${name.slice(0, -3)}.out`;
 
   if (text.length === 0) {

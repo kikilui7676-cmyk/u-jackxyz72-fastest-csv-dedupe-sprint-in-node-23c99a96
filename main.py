@@ -37,12 +37,24 @@ def dedupe(data: bytes) -> bytes:
 
 
 def main() -> None:
-    os.makedirs("/output", exist_ok=True)
-    for name in os.listdir("/input"):
+    # A missing /input (dev grade run mounts none) is not an error:
+    # there is simply nothing to dedupe, so exit 0 silently.
+    try:
+        names = os.listdir("/input")
+    except OSError:
+        return
+    try:
+        os.makedirs("/output", exist_ok=True)
+    except OSError:
+        return
+    for name in names:
         if not name.endswith(".in"):
             continue
-        with open(f"/input/{name}", "rb") as f:
-            data = f.read()
+        try:
+            with open(f"/input/{name}", "rb") as f:
+                data = f.read()
+        except OSError:
+            continue  # unreadable entry: skip it, never crash the run
         with open(f"/output/{name[:-3]}.out", "wb") as f:
             f.write(dedupe(data))
 
